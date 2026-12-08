@@ -6,10 +6,11 @@
  * 编译标志：-mavx512f -mavx512dq -mavx512bw -mavx512vl -mfma
  * 前提：n 为 32 的整数倍。
  *
- * 说明：int8/int16 的 VNNI 点积放在 dot_asm.S 里用 vpdpbssd 手写实现。
- * 原因是 GCC 15 把 `_mm512_dpbssd_epi32` 挪进了 avx10_2-512mediaintrin.h，
- * 只开 -mavx512vnni 时会报 “target specific option mismatch”；
- * 手写汇编不受各版本 intrinsic 头文件改动影响。
+ * 说明：u8×s8 的 VNNI 点积放在 dot_asm.S 里用 vpdpbusd 手写实现。
+ * 一是 GCC 15 把 `_mm512_dpbusd_epi32` 挪进了 avx10_2 头文件，只开
+ * -mavx512vnni 时会报 “target specific option mismatch”；
+ * 二是手写汇编能精确控制用的到底是哪条 VNNI 指令（vpdpbusd 属经典
+ * AVX512_VNNI；vpdpbssd 属 AVX-VNNI-INT8 扩展，Zen 4 上执行会 #UD）。
  */
 #include <immintrin.h>
 #include <stddef.h>

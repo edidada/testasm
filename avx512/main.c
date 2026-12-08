@@ -21,7 +21,7 @@
 
 extern float   dot_f32_avx512(const float *a, const float *b, size_t n);
 extern float   dot_f32_avx512_asm(const float *a, const float *b, size_t n);
-extern int64_t dot_i8_avx512_asm(const int8_t *a, const int8_t *b, size_t n);
+extern int64_t dot_u8s8_avx512_asm(const uint8_t *a, const int8_t *b, size_t n);
 
 #define N_F32 (1u << 20)  /* 1M 个 float，32 的整数倍 */
 #define N_I8  (1u << 12)  /* 4096 个 int8，64 的整数倍，int32 累加不会溢出 */
@@ -54,7 +54,7 @@ static float dot_f32_scalar(const float *a, const float *b, size_t n)
     return (float)s;
 }
 
-static int64_t dot_i8_scalar(const int8_t *a, const int8_t *b, size_t n)
+static int64_t dot_u8s8_scalar(const uint8_t *a, const int8_t *b, size_t n)
 {
     int64_t s = 0;
     for (size_t i = 0; i < n; i++) {
@@ -87,7 +87,7 @@ int main(void)
 
     float  *a  = aligned_alloc(64, N_F32 * sizeof(float));
     float  *b  = aligned_alloc(64, N_F32 * sizeof(float));
-    int8_t *ia = aligned_alloc(64, N_I8);
+    uint8_t *ia = aligned_alloc(64, N_I8);
     int8_t *ib = aligned_alloc(64, N_I8);
     if (!a || !b || !ia || !ib) {
         fprintf(stderr, "aligned_alloc failed\n");
@@ -99,12 +99,12 @@ int main(void)
         b[i] = (float)((int)(xorshift32() % 2001) - 1000) / 1000.0f;
     }
     for (unsigned i = 0; i < N_I8; i++) {
-        ia[i] = (int8_t)((int)(xorshift32() % 255) - 127);
-        ib[i] = (int8_t)((int)(xorshift32() % 255) - 127);
+        ia[i] = (uint8_t)(xorshift32() & 0xFFu);                 /* 无符号 0..255 */
+        ib[i] = (int8_t)((int)(xorshift32() % 255) - 127);       /* 有符号 -127..127 */
     }
 
     const float   ref_f32 = dot_f32_scalar(a, b, N_F32);
-    const int64_t ref_i8  = dot_i8_scalar(ia, ib, N_I8);
+    const int64_t ref_i8  = dot_u8s8_scalar(ia, ib, N_I8);
     printf("ref   : f32=%.6f i8=%lld\n", ref_f32, (long long)ref_i8);
 
     if (!has_f) {
@@ -127,14 +127,14 @@ int main(void)
     }
 
     if (has_vnni) {
-        const int64_t v_res = dot_i8_avx512_asm(ia, ib, N_I8);
-        printf("i8    : vnni=%lld (ref %lld)\n", (long long)v_res, (long long)ref_i8);
+        const int64_t v_res = dot_u8s8_avx512_asm(ia, ib, N_I8);
+        printf("u8s8  : vnni=%lld (ref %lld)\n", (long long)v_res, (long long)ref_i8);
         if (v_res != ref_i8) {
-            printf("fail  : int8 点积与标量参考不一致\n");
+            printf("fail  : u8*s8 点积与标量参考不一致\n");
             failed = 1;
         }
     } else {
-        printf("skip  : CPU 无 AVX512_VNNI，int8 用例不执行\n");
+        printf("skip  : CPU 无 AVX512_VNNI，u8*s8 用例不执行\n");
     }
 
     const int reps = 21;

@@ -4,7 +4,7 @@ https://cs.lmu.edu/~ray/notes/nasmtutorial/
 
 ## AVX-512 可运行示例（`avx512/`）
 
-`float` 点积（`zmm` + FMA）与 `int8` 点积（`VPDPBSSD`，AVX512_VNNI）各有一份实现：f32 同时给 C intrinsics 和手写 AT&T 汇编，i8 用手写汇编（GCC 15 把 `_mm512_dpbssd_epi32` 挪进了 avx10.2 头文件，只开 `-mavx512vnni` 会编译失败，汇编不受影响）。驱动里做运行时探测 + 标量对拍 + 计时。
+`float` 点积（`zmm` + FMA）与 `u8×s8` 点积（`VPDPBUSD`，AVX512_VNNI）各有一份实现：f32 同时给 C intrinsics 和手写 AT&T 汇编，整数点积用手写汇编（GCC 15 把 VNNI intrinsic 挪进 avx10.2 头文件，只开 `-mavx512vnni` 会编译失败；而且经典 VNNI 只有 `vpdpbusd`/`vpdpwssd`，`vpdpbssd` 属于 AVX-VNNI-INT8 扩展，Zen 4 上跑会 #UD）。驱动里做运行时探测 + 标量对拍 + 计时。
 
 ```bash
 make -C avx512          # 编译

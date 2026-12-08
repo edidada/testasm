@@ -1,8 +1,8 @@
 /*
  * AVX-512 演示 —— 手写汇编版（AT&T 语法，gcc 驱动汇编 + 链接）
  *
- *   float dot_f32_avx512_asm(const float *a, const float *b, size_t n)
- *   int64_t dot_i8_avx512_asm(const int8_t *a, const int8_t *b, size_t n)
+ *   float   dot_f32_avx512_asm(const float *a, const float *b, size_t n)
+ *   int64_t dot_u8s8_avx512_asm(const uint8_t *a, const int8_t *b, size_t n)
  *
  * SysV AMD64 ABI: rdi = a, rsi = b, rdx = n
  *   f32 版要求 n 为 32 的整数倍，i8 版要求 n 为 64 的整数倍。
@@ -48,19 +48,23 @@ dot_f32_avx512_asm:
         .size   dot_f32_avx512_asm, .-dot_f32_avx512_asm
 
 /* ------------------------------------------------------------------ */
-/* int8 点积：VPDPBSSD（AVX512_VNNI），一条指令做 4 组 int8 乘加        */
+/* 无符号×有符号 int8 点积：VPDPBUSD（AVX512_VNNI），每轮 64 字节        */
+/*                                                                     */
+/* 这里刻意用 vpdpbusd 而不是 vpdpbssd：后者属于 AVX-VNNI-INT8 / AVX10  */
+/* 的扩展，CPUID 单独枚举（leaf 7.1 EDX[4]），Zen 4 这类只支持经典      */
+/* AVX512_VNNI 的 CPU 上执行会 #UD。                                   */
 /* ------------------------------------------------------------------ */
-        .globl  dot_i8_avx512_asm
-        .type   dot_i8_avx512_asm, @function
-dot_i8_avx512_asm:
+        .globl  dot_u8s8_avx512_asm
+        .type   dot_u8s8_avx512_asm, @function
+dot_u8s8_avx512_asm:
         vpxord  %zmm0, %zmm0, %zmm0          /* 16 个 int32 累加器清零 */
         shrq    $6, %rdx                     /* rdx = n / 64 */
         jz      .Li8_reduce
 
 .Li8_loop:
-        vmovdqu8 (%rdi), %zmm1               /* a[0..63] */
-        vmovdqu8 (%rsi), %zmm2               /* b[0..63] */
-        vpdpbssd %zmm2, %zmm1, %zmm0         /* acc += a*b（有符号×有符号） */
+        vmovdqu8 (%rdi), %zmm1               /* a[0..63]，无符号 0..255 */
+        vmovdqu8 (%rsi), %zmm2               /* b[0..63]，有符号 -128..127 */
+        vpdpbusd %zmm2, %zmm1, %zmm0         /* acc += (u8)a * (s8)b */
         addq    $64, %rdi
         addq    $64, %rsi
         decq    %rdx
@@ -76,7 +80,7 @@ dot_i8_avx512_asm:
         vmovd   %xmm0, %eax                  /* 返回值走 rax */
         ret
 
-        .size   dot_i8_avx512_asm, .-dot_i8_avx512_asm
+        .size   dot_u8s8_avx512_asm, .-dot_u8s8_avx512_asm
 
         /* 显式声明非可执行栈，避免链接器告警 */
         .section .note.GNU-stack,"",@progbits

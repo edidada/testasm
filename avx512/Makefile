@@ -27,9 +27,9 @@ $(TARGET)-static: $(OBJS)
 # 不依赖 CPU 的构建产物校验：确认 512 位指令确实被生成
 check: $(TARGET)
 	@echo "zmm 指令条数  : $$(objdump -d $(TARGET) | grep -c zmm)"
-	@echo "VNNI 指令条数 : $$(objdump -d $(TARGET) | grep -c vpdpbssd)"
+	@echo "VNNI 指令条数 : $$(objdump -d $(TARGET) | grep -c vpdpbusd)"
 	@test "$$(objdump -d $(TARGET) | grep -c zmm)" -gt 0
-	@test "$$(objdump -d $(TARGET) | grep -c vpdpbssd)" -gt 0
+	@test "$$(objdump -d $(TARGET) | grep -c vpdpbusd)" -gt 0
 
 run: $(TARGET)
 	./$(TARGET)

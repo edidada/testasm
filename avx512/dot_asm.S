@@ -77,7 +77,8 @@ dot_u8s8_avx512_asm:
         vpaddd  %xmm1, %xmm0, %xmm0          /* 8 -> 4 */
         vphaddd %xmm0, %xmm0, %xmm0          /* 4 -> 2 */
         vphaddd %xmm0, %xmm0, %xmm0          /* 2 -> 1 */
-        vmovd   %xmm0, %eax                  /* 返回值走 rax */
+        vmovd   %xmm0, %eax                  /* 32 位累加结果走 eax */
+        cltq                                 /* 符号扩展成 int64，返回值放 rax */
         ret
 
         .size   dot_u8s8_avx512_asm, .-dot_u8s8_avx512_asm

@@ -10,3 +10,6 @@ docs/baremetal/serial.out
 *.map
 *.ilk
 *.pdb
+
+# AVX-512 demo build artifacts
+avx512_demo

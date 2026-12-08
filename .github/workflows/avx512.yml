@@ -1,0 +1,36 @@
+name: avx512
+
+on:
+  push:
+    branches: [baremetal, mac]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  avx512:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show runner CPU and AVX-512 availability
+        run: |
+          lscpu | grep -E 'Model name|Vendor|Flags' | head -3 || lscpu | head -12
+          echo "--- avx512 flags on this runner ---"
+          grep -o 'avx512[a-z_0-9]*' /proc/cpuinfo | sort -u | tr '\n' ' ' || true
+          echo
+          gcc --version | head -1
+
+      - name: Build AVX-512 demo (C intrinsics + hand-written asm)
+        run: make -C avx512 -j"$(nproc)"
+
+      - name: Verify 512-bit instructions were emitted
+        run: make -C avx512 check
+
+      - name: Run demo (runtime-dispatched; skips safely without AVX-512)
+        run: ./avx512/avx512_demo
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: avx512_demo
+          path: avx512/avx512_demo

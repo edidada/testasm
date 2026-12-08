@@ -21,7 +21,7 @@
 
 extern float   dot_f32_avx512(const float *a, const float *b, size_t n);
 extern float   dot_f32_avx512_asm(const float *a, const float *b, size_t n);
-extern int64_t dot_i8_avx512(const int8_t *a, const int8_t *b, size_t n);
+extern int64_t dot_i8_avx512_asm(const int8_t *a, const int8_t *b, size_t n);
 
 #define N_F32 (1u << 20)  /* 1M 个 float，32 的整数倍 */
 #define N_I8  (1u << 12)  /* 4096 个 int8，64 的整数倍，int32 累加不会溢出 */
@@ -127,7 +127,7 @@ int main(void)
     }
 
     if (has_vnni) {
-        const int64_t v_res = dot_i8_avx512(ia, ib, N_I8);
+        const int64_t v_res = dot_i8_avx512_asm(ia, ib, N_I8);
         printf("i8    : vnni=%lld (ref %lld)\n", (long long)v_res, (long long)ref_i8);
         if (v_res != ref_i8) {
             printf("fail  : int8 点积与标量参考不一致\n");

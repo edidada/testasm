@@ -29,8 +29,10 @@ jobs:
       - name: Run demo (runtime-dispatched; skips safely without AVX-512)
         run: ./avx512/avx512_demo
 
-      - name: Upload binary
+      - name: Upload binaries (dynamic + static)
         uses: actions/upload-artifact@v4
         with:
           name: avx512_demo
-          path: avx512/avx512_demo
+          path: |
+            avx512/avx512_demo
+            avx512/avx512_demo-static

@@ -1,0 +1,38 @@
+name: io
+
+on:
+  push:
+    branches: [baremetal]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux-io:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install NASM
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm
+
+      - name: Build the stdin/stdout + file I/O demo
+        run: make -C io
+
+      - name: Run stdin/stdout and file I/O test
+        run: make -C io test
+
+      - name: Show generated file
+        run: |
+          ls -l io/io_demo.txt
+          cat io/io_demo.txt
+
+      - name: Upload I/O demo artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: io-demo
+          path: |
+            io/io_demo
+            io/io_demo.out
+            io/io_demo.txt

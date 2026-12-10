@@ -13,3 +13,10 @@ docs/baremetal/serial.out
 
 # AVX-512 demo build artifacts
 avx512_demo
+
+# stdin/stdout + file I/O demo build artifacts
+io/io_demo
+io/io_demo.o
+io/io_demo.stdin
+io/io_demo.out
+io/io_demo.txt

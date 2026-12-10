@@ -16,3 +16,16 @@ make -C avx512 check    # 不依赖 CPU：用 objdump 确认确实生成了 zmm 
 驱动 `main.c` 故意不带这些标志，避免在无 AVX-512 的机器上还没走到 CPUID 探测就被自动向量化的 512 位指令打断（SIGILL）。
 
 CI：`.github/workflows/avx512.yml`——先编译，再用 `objdump` 校验 512 位指令存在（这一步与 runner 的 CPU 无关），最后在支持 AVX-512 的 runner 上真实执行并比对结果。
+
+## 输入输出与文件读写（`io/`）
+
+汇编语言本身没有“打印”或“存文件”的指令；stdin/stdout 与文件读写要通过操作系统系统调用或 C 库完成。
+
+`io/io_demo.asm` 是一个不依赖 libc 的 Linux x86-64 示例：从 stdin 读取，写到 stdout，再创建文件、写入、重新读取并打印。
+
+```bash
+make -C io          # 编译
+make -C io test     # 运行并校验 stdin/stdout 与文件内容
+```
+
+CI：`.github/workflows/io.yml`。原理、系统调用表和 Windows/macOS/FreeBSD/DOS 的差异见 [docs/input-output-and-file-io.md](docs/input-output-and-file-io.md)。

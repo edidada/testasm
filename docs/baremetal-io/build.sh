@@ -43,8 +43,11 @@ echo "== Serial output =="
 cat serial.out
 
 echo "== Checks =="
-grep -q 'baremetal-io: no syscalls' serial.out
-grep -q 'key=Z' serial.out
-grep -q 'ata=ok' serial.out
-grep -q '^done$' serial.out
+# serial_puts turns '\n' into CRLF, so normalise before matching line ends.
+tr -d '\r' < serial.out > serial.norm
+grep -q '^baremetal-io: no syscalls' serial.norm
+grep -q '^key=Z$' serial.norm
+grep -q '^ata=ok$' serial.norm
+grep -q '^done$' serial.norm
+rm -f serial.norm
 echo "PASS: UART input/output and ATA sector read/write all worked"

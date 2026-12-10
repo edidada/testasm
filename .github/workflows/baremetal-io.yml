@@ -1,0 +1,37 @@
+name: baremetal-io
+
+on:
+  push:
+    branches: [baremetal]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  baremetal-io:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install NASM and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm qemu-system-x86
+
+      - name: Build and run the pure-asm bare-metal I/O demo
+        run: bash docs/baremetal-io/build.sh
+
+      - name: Show serial output
+        if: always()
+        run: |
+          echo "----- serial.out -----"
+          cat docs/baremetal-io/serial.out
+
+      - name: Upload bare-metal artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: baremetal-io
+          path: |
+            docs/baremetal-io/kernel.bin
+            docs/baremetal-io/kernel.elf
+            docs/baremetal-io/disk.img
+            docs/baremetal-io/serial.out

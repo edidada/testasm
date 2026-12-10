@@ -29,3 +29,19 @@ make -C io test     # 运行并校验 stdin/stdout 与文件内容
 ```
 
 CI：`.github/workflows/io.yml`。原理、系统调用表和 Windows/macOS/FreeBSD/DOS 的差异见 [docs/input-output-and-file-io.md](docs/input-output-and-file-io.md)。
+
+## 不用 OS 系统调用的裸机 I/O（`docs/baremetal-io/`）
+
+不借助操作系统也能做输入输出：直接操作硬件寄存器。磁盘则只能读写原始扇区，按文件名访问需要自己实现文件系统。
+
+`docs/baremetal-io/kernel.asm` 是一个纯汇编 Multiboot 内核：
+
+- 轮询 COM1 串口（`0x3F8`）输出，并从接收寄存器读入一个字符；
+- 用 ATA PIO 把数据写入磁盘 LBA 1，再读回逐字节比较；
+- 没有 `syscall`、没有 libc、没有内核。
+
+```bash
+bash docs/baremetal-io/build.sh   # 需要 nasm、ld、objcopy、qemu-system-i386
+```
+
+CI：`.github/workflows/baremetal-io.yml`，在 QEMU 中运行并校验 `key=Z`、`ata=ok`、`done`。说明见 [docs/input-output-without-os.md](docs/input-output-without-os.md)。

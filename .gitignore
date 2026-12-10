@@ -20,3 +20,8 @@ io/io_demo.o
 io/io_demo.stdin
 io/io_demo.out
 io/io_demo.txt
+
+# Bare-metal I/O demo build artifacts
+docs/baremetal-io/kernel.elf
+docs/baremetal-io/disk.img
+docs/baremetal-io/serial.out
